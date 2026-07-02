@@ -1,0 +1,537 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BANKR MATRIX-PURR DNA Generator</title>
+<style>
+:root{--green:#c3ff00;--bg:#050704;--trait:#c3ff00}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--green);font-family:monospace}
+body{display:grid;place-items:center;padding:14px}
+.app{width:min(430px,100%);display:grid;gap:10px}
+.card{width:400px;max-width:100%;aspect-ratio:1;position:relative;overflow:hidden;background:#000;border:1px solid #2f501c;box-shadow:0 0 26px #c3ff0033;image-rendering:pixelated}
+.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.baseTint,.foil,.sparkles,.matrix,.rainbow,.scan,.vignette,.innerFrame{position:absolute;inset:0;pointer-events:none}
+.baseTint{mix-blend-mode:screen;opacity:.45}
+.foil{background:linear-gradient(120deg,transparent 0 18%,rgba(255,255,255,.18) 23%,transparent 31%),linear-gradient(45deg,rgba(255,211,77,.12),rgba(195,255,0,.08),rgba(255,56,212,.12));background-size:220% 220%;mix-blend-mode:screen;opacity:.75;animation:foilMove 5s linear infinite}
+.sparkles{mix-blend-mode:screen}.spark{position:absolute;width:3px;height:3px;background:currentColor;color:#ffd34d;box-shadow:0 0 8px currentColor;opacity:.8;animation:twinkle 1.8s ease-in-out infinite}
+.matrix{opacity:.42;mix-blend-mode:screen}.drop{position:absolute;width:2px;height:18px;background:linear-gradient(#c3ff00,transparent);opacity:.55;animation:fall linear infinite}
+.rainbow{opacity:0;mix-blend-mode:color-dodge;background:linear-gradient(90deg,#ff004c,#ffea00,#00ff7b,#00e5ff,#8b5cff,#ff38d4);animation:rainbowPulse 1.2s steps(2,end) infinite}
+.scan{background:repeating-linear-gradient(0deg,rgba(0,0,0,.24) 0 2px,rgba(195,255,0,.045) 2px 4px);opacity:.7}
+.vignette{box-shadow:inset 0 0 60px #000,inset 0 0 20px #000}
+.innerFrame{inset:8px;border:3px solid var(--trait);box-shadow:inset 0 0 0 1px #000,0 0 16px var(--trait)}
+.nameTag{position:absolute;top:14px;left:14px;max-width:285px;padding:6px 8px;background:rgba(3,6,3,.78);border:1px solid var(--trait);color:var(--trait);font-size:11px;font-weight:700;text-shadow:0 0 8px currentColor}
+.sig{position:absolute;right:14px;bottom:14px;z-index:4;padding:5px 7px;color:#c3ff00;background:rgba(3,6,3,.72);border:1px solid rgba(195,255,0,.65);font:bold 10px monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 6px #c3ff00,0 0 14px #00ffe1;box-shadow:0 0 10px rgba(195,255,0,.22),inset 0 0 8px rgba(0,255,225,.12)}
+.infoBtn{position:absolute;left:14px;bottom:14px;z-index:5;width:28px;height:28px;border:1px solid var(--green);background:rgba(3,6,3,.82);color:var(--green);border-radius:50%;font:bold 16px/1 monospace;cursor:pointer}
+.infoBox{position:absolute;left:14px;bottom:50px;z-index:4;width:calc(100% - 28px);max-height:178px;overflow:auto;padding:10px;display:none;background:rgba(3,6,3,.91);border:1px solid var(--green);color:#bfff8c;font-size:10px;line-height:1.45}
+.infoBox.open{display:block}
+.controls,.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input,button,textarea{min-width:0;background:#0b1008;color:var(--green);border:1px solid #31551b;padding:8px;font:12px monospace}
+button{cursor:pointer}textarea{width:100%;min-height:118px;resize:vertical;line-height:1.4;color:#bfff8c}
+label{font-size:11px;color:#9dff62}
+.status{min-height:34px;color:#9dff62;font-size:11px;line-height:1.45}
+.clean .baseTint,.clean .foil,.clean .sparkles,.clean .matrix,.clean .rainbow,.clean .scan{display:none}
+.clean .vignette{box-shadow:inset 0 0 18px #000}.clean .innerFrame{border:1px solid var(--trait);box-shadow:none}
+.desat .art{filter:saturate(.04) contrast(1.2) brightness(.86)}
+.invert .art{filter:invert(1) saturate(1.8) contrast(1.15)}
+.darkMatrix .art{filter:brightness(.48) contrast(1.35) saturate(.8)}
+.flicker .art{animation:flicker 1s steps(2,end) infinite}.flicker .rainbow{opacity:.32}
+.gold .foil{opacity:.95}
+@keyframes foilMove{from{background-position:0 0}to{background-position:220% 220%}}
+@keyframes twinkle{0%,100%{transform:scale(.5);opacity:.25}50%{transform:scale(1.8);opacity:1}}
+@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(450px)}}
+@keyframes rainbowPulse{0%,100%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(180deg)}}
+@keyframes flicker{0%{filter:hue-rotate(0deg) saturate(1.8)}50%{filter:hue-rotate(150deg) saturate(2.5)}100%{filter:hue-rotate(300deg) saturate(1.8)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card" id="card">
+    <img class="art" id="art">
+    <div class="baseTint" id="baseTint"></div><div class="foil"></div><div class="rainbow"></div>
+    <div class="matrix" id="matrix"></div><div class="sparkles" id="sparkles"></div>
+    <div class="scan"></div><div class="vignette"></div><div class="innerFrame"></div>
+    <div class="nameTag" id="nameTag"></div>
+    <div class="sig">By META8.ETH</div>
+    <button class="infoBtn" id="infoBtn">i</button>
+    <div class="infoBox" id="infoBox"></div>
+  </div>
+
+  <div class="controls">
+    <input id="xname" value="@minter" placeholder="X username">
+    <input id="minter" value="0xbeb3cac71ff7bbc8e773904ce08863adb401c65d" placeholder="minter wallet">
+    <input id="to" value="" placeholder="send / receive wallet">
+    <input id="roll" value="BANKR-MATRIX-PURR-001" placeholder="random roll seed">
+    <input id="tx" value="" placeholder="selected Matrix purr tx" readonly style="grid-column:1/-1">
+  </div>
+
+  <div class="buttons">
+    <button id="generateBtn">PICK RANDOM MATRIX-PURR</button>
+    <button id="renderBtn">RENDER CURRENT DNA</button>
+  </div>
+
+  <label>HEX TX DATA FOR BANKR TO INSCRIBE</label>
+  <textarea id="hexData" readonly></textarea>
+
+  <label>BASE64 DATA URI</label>
+  <textarea id="dataUri" readonly></textarea>
+
+  <label>LOCKED DNA SUMMARY</label>
+  <textarea id="summary" readonly></textarea>
+
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const card=$("card"),art=$("art"),sparkles=$("sparkles"),matrix=$("matrix");
+const MATRIX_PURR_TXS = [
+  "0x8228cd49e28ae31e09805ab470cbd7211d7db1f8f963688ff0114705384faa8c",
+  "0xaf28a321efe60ff1875268c1092dd11761189e111893b516debc6b5de45cb3fc",
+  "0x214bc5368a0557c2b949e6940585c4111e5f9530e8771b4ab64b1635736eed90",
+  "0xf31e07e4915ee730afd784536907e51de655f48b854649f90e2fe55701b77491",
+  "0x9bb96c3b1b64d437a59a862fbdfa45df49891c4242f95528d9d76a32fa7a5b36",
+  "0x94fa39f148ae9f3ce3d74606248a0d255ed29ece6845a1d1f77c0c0d1866d011",
+  "0x0f5409906f6e4ff3a87ca4ae4dab9211932df8ff7cc9eb61420948c338da43c9",
+  "0xbe90473bb71f6fd207fdcccb826a2d48c19adfedafe0f920903e2c77f3462f18",
+  "0x25eb19adcb5836e4905b7d78c5221a23e233a75d6e2d81c8ac7d4d002122b256",
+  "0x7edaf051bbaab5eb5d8b0baf98d7fa813cb31afe6aaf695c6b2c2b27c0fe4c9f",
+  "0x0706571cc98feabb2841a71a58f064bb3a61d4e09e50a714eca2b91b69ce6f90",
+  "0xeed4653af97d7f8766c570a83a167e878cbde2eb9e4a1eea7f96b1106eadc8b9",
+  "0x950045a2e363cd026feaedf356db418aafbf261518ad2f91b7804afa9203fda4",
+  "0x75f11413134c69e8c8f01d7bb399658fe49fffcf9223c4c70e93f78cce0eed1f",
+  "0xe50787d622ad66b55ab54ad1d83c76723dfb8b4a284d4c4154ac2a42764df4c2",
+  "0xf4622c656d13879f276944b7ea5114cecea47a2f5c6ae3a13cfd308adf6dd688",
+  "0x134a78687c5da8e201d9027d654196b0dd266d98f3e0cafdb88658a2529bde19",
+  "0x9e104f1ba35aebbb27ed6e0ab4e4d2b171bc9358a5d9dd6c975d26b8c1fdd495",
+  "0xf040236af03b73c910aa711ada58a0dc5e562fb5b9c857ccdb77e197cabc026a",
+  "0x4d9736f6547eb601031abee5d6e08c103db01cb1fe2ca8dd045b507532e39483",
+  "0x61bc218821c2138627b61d42920711674807f75c684e81984857fd57f3a5cfaa",
+  "0x55991b7575ddd10c43b8c8d9ad1157f68c991e32c202eeb38582b1e3bbbb198b",
+  "0xb69f86cd9be95f0731f8a7e12fd126411875d64de112cbae7a6b63a35bde8029",
+  "0xed7ab99e4a67630ee1212834b59539dddae0ac6d357cb223850913ab011cac38",
+  "0xf6252bae3d40321870eea6a2e4fe85005dc4d0ec6edb6ddcdda857a12343b2e4",
+  "0x3cfb1dfabdbdb1373df5325bcb8098d23919b4f08e456e83de8b5518cb80964f",
+  "0x3d9967a3d2d94b0f78d96206a5f02b5c75f3d3d9bc772e6b2cd2b46b8021977d",
+  "0xb8e73da2fee7671ba8656c1d52757fc6854ca276e304bc4fa2a57586aa368d06",
+  "0xbf621f104652b3c250e38d7a8241d8593aeaf72ddebc53bc2f0d8cc38b18543c",
+  "0x9dad3b29f04a26b59d577c983b3d76f55336b799cd6ad850fad2165add85b056",
+  "0x381a0a884f5a1d103dbbcc0830e091be11d3acd6008d511f0af57b5f8d1dcf8a",
+  "0xce4b66f826631f3d1b91f8f61c6b90003230a7e82e3cd7341a3dee4cb39243b9",
+  "0xe50e9d0f5257346356a8822a976d02b1416e2ae2db7ce4b6a123c7b934364873",
+  "0xa50ce45fcd2b4df47a928ca1f28672aca827cf64fcad031a179e34120bf50907",
+  "0x8d603f7e3ac10ddaddcb804757b51659b8ecac0722f79fc2e48b74a632705d25",
+  "0x0eff2bce324cd041ba32000224ed916601ba332cb35bc5dcc1b1b766ac1e0556",
+  "0xb6db0c5d29d91a34ef686eed9c3b05b79c79e9f660fbc041cb6b3adc80e1718e",
+  "0x68a98967e15d82b60d6366a23e14100d927e149034d98abdc82d2c2ff87b4bfc",
+  "0x3cba330433a3ad948e4313e19f1fbbd2e22ac51cb4c522e9f0c89ea4cd4f5f5b",
+  "0x86b6dfbc1b25857f2ca49f882fc1c957076eb42f53a97c8cad56f3a43d45112f",
+  "0xd773644c9925971906994339f36c127524dd10a73b977df8919b2b36ca821897",
+  "0xf294b5c0545acf032e9450aa04731944374536e86b5ea4d6a730a6223df71b68",
+  "0xbd2d291080af84d71c77cefa59cb34a10356fe6874658b824897d871d67c24bf",
+  "0x61fb73bc6bd160c2d988742476d7f19c8d5a8be14d184120772dd73749804881",
+  "0x69072e9d399b6aa1e737db91ee29f022e1c096e0d63b540590bf2b992398e043",
+  "0x23d07d2e5c75f88468f05547b113e2ce9691ef4d27ff80e5df0b1e96514b439e",
+  "0x352677d46536c21ce63cd687a0e1787fa5dd742fdb165e6af8de8286b1e76bd8",
+  "0x9868e00051173ec3546c15104bf25da0884644a7f4120885e92e03ba70631973",
+  "0xf363c2c7ab08b443c712a43163cc43b2d6070e8743f3f0a2113a35f9dd67dc27",
+  "0x61c91419af33aa1983d7659f77462f87e9067d8a277b8738764d6333060bf10d",
+  "0x82e22b4243eb015bc7d8b140bc804dcc4581399e918ff113c828fe4e989c6d58",
+  "0x5d96898433bef8d20e5b583ef8b7a24de03cf940ff75af683beff798530ebcca",
+  "0x5d3ab5078cde432d082119c934d078338f13f2ae10c352551274a8fd9d52d76f",
+  "0x464772ee19dddaae33f6654fcda6c908f9519d9295d3f0cab23d4e4f265922b6",
+  "0xcffc2bdf427456b22b3e5bcb734439b00f9e3d1e6399b45f9e8f7a11bcce0f1d",
+  "0x1f2950a14b353e30990b84ffaabfb9b039f27e7849f8be28160c7a0d294fa46c",
+  "0xa5affa38064fdf4fcc217a5403779b57dd2a2182d66a0781f4797e5f8ac557da",
+  "0x146e6b8a135992a30d9de07f9bec899c4018ea3807c20350939d57b97523968e",
+  "0x683859dceac10532de643a1d373349d9c9d6529087e0bb921aa98833176fb3ad",
+  "0xc481be1a735fecde7e80518fda4c44e9b07e0a79f25de433d7093e6c3a9172c7",
+  "0xed6992efa8dcd951676c810c0833859f84f48cfc3938bda51db85fce077c2444",
+  "0xc4a7518a50177f25e50413e87c8bcb10ac96b7a022897aa907849067c5870c80",
+  "0xbd238defda7685eea27969e07c2027366a457242f4d71f7c81a3bdfc850a8e33",
+  "0x081263c5655724230ee078a9bc1b5bc50d2f47b3adc18b8a1bde0269a5fac633",
+  "0x2b02186b21acbbe0e25026cc15b992630b8f129a49c8eb5bc7187b202e2faa7c",
+  "0xe0cda56995aa7088ad16794a2851c3a0437227c882a7ce436f2ceecd51c5d2a2",
+  "0x5fcbb9f691c1c3bb64085f2c3560b472be6d208f45bff83c47404cb4d1e18198",
+  "0xf7eecfeab75f2cc0318a4f95db83f36241dcb8ed5c1c6b0de78f85bc4a0673cf",
+  "0x0d6f2ac1518aba70366cf0b1b5eb8acdae5ad6cf3ad23295966288ba76132422",
+  "0x22b747874f3802e4ca426ddd57c43cfaf4c69ac55e703574473558a22eb791ad",
+  "0xe9beae6a80b912c232d52c2c74486dfa088dd2b442f14605805fb6a8b3b9583b",
+  "0x62d273369a2f1f6eaa316a844f200c099686a4cb8d6d02c136ecec98224f8623",
+  "0x841ab33ffd5d02961141bc02287a29f88f98903ec1f646b71868fec2b59377d5",
+  "0x0831bdafc934c6cd3377c38f9dc3a79187c539b538c4eb29888d475715383ac3",
+  "0xea51ce89591fcf3eb08f8416fcb0f8b59606ef88876317b84f4c97f4bf8d7a34",
+  "0xd9e8945ebbaf2db91da37944328e41aa100d1ac7cfe5e5770351ed978908db39",
+  "0xaf27007fe109c428d5ca0464fc85df1db398d17e8af50f9233d130e7cc5000dd",
+  "0xbe967acc132ec6eb245ddebf1a29e286d41d6de60d840d712945fd85c01f38de",
+  "0x6dd19839d6ba8e7ae710738165c7435dd97b1bc12781ab4b9caba76d2d8a6542",
+  "0x7bd55477de42f3f9d25148ea0d24384b6217941958af73cc3803b8b056fb8f30",
+  "0xf92fcdbad314745a90868dbbb5ac3d6259238680ee954e28a36f19ad0db428a1",
+  "0xb6ef9baab3e75fbc8dc60c69568d5114c1b7d8d2957de19f13b7f79de87244b8",
+  "0x95e03c34c1fd8f9e35b6472acc18185afd004262eb31ecc1226e129024a89546",
+  "0x9aa6e7daccb448c6d191d03aa970ac05cf9bbf1c98f72bdf656a2edeb8522d4f",
+  "0x56817232862a45ad94f5ea703384c699fa137f4d541574ae77df54bbb43e5e8e",
+  "0x58cf0095e94677e0b656850a43acee90dcea113c7a299add34a890730d4d5097",
+  "0xf1bf76d36bf87aecc98f47a29c4b6b20c48557146a54ba933614d29802d95fc7",
+  "0xe4378ece5ac7fb6322f77117113b23f14c5ef1440cf95b33a551f816a44e47a3",
+  "0x475be28c9a80c29e303bca5c51767a236e84518d8f0938587602d217d9454f75",
+  "0x6aade70281f4583691887ddc66cb4ecd4ff3322944cab7c07024d9511026756c",
+  "0x92ac0f97912eb511c0559e44f8372e1d9402b11c6d6bbf5c2921c4c05c562f9a",
+  "0x9e1d78dc31aa349fbdfaba17f63367a7d62b2c69aaa8ae3a0d8f8cc1487a05d2",
+  "0x6891fb777ff87d6010f26282f5dbb42489591ec63fad4c74fdd5fb152d121a4b",
+  "0x598aeed2670d54acb8ac716c026c6709021fcfc6cc7f2126c3980a62d49cde16",
+  "0x148f5100ea04aeda344d56675558923637b87cc0b6f9d6008a22be676de75ed5",
+  "0x2d2e55f5ebf5226c9977b72c889788276560e3c412e8e5c098cf37f076e092ca",
+  "0xea7bc67c51304fbda030f1cd826f455cc612ee388174d4cd24fa80d0dfccfaf0",
+  "0xb5ca21c63ad8ffaf037521db93cc4a309dfa974a868c252ebb1a09d59c669308",
+  "0xc77876491ad28918fa2fc7b9b9ec73df87df51605c62dc302e876938f11d4a6a",
+  "0xbd3efb39e3dd64cd5c61281baacb6345f95382057f9f50e98626ad69d94a7315",
+  "0x6641bddf5feeb99b8b558db683b6c4594c4da211675ea3450c909f6401b952cd",
+  "0x194f391661fb78c8461497b5cb767adb301ea74425ad6d2a599d828a4d792370",
+  "0xa2c13987e9741a04549d1913f970dd9a1a51c638b30da9a3794bf6835098dbe4",
+  "0x77e9ac51c013247826f8f2ac94aafeb12db5594aecae9de4061168dd7b70aa6d",
+  "0x25c2257f61a8ddb2702ca08d18d04fa784b89305497d0b507bf8294cfd460871",
+  "0x60c1fbe83c92c983a4d5b0876c3fc502913f0b9d01a46c5f0b22c33a07f297cc",
+  "0x974e4e8a7da93516a82b9733ae9049c56aa34881e8d5d44e6076b33625a9e8a6",
+  "0x69c08302c0ebc37cca1486bd527cd420bae741f8b338ad172e797346c7156337",
+  "0x4a404687b5a59c09444bd74ab7dbd80bc211359eef6e238af5f08655b11a6525",
+  "0xb8e5187815e5289341f4251c7ebcb2116e7f982014f4b66c4f6bba8aa4e67140",
+  "0xac86ed60334591409c04709dbd77168eeb26cf7c7d2762b83bddf76f21e27874",
+  "0x8e3a7d94b247480e37a10eefcbb4646f1291fc4c4ec6641b68219c1db4417b1d",
+  "0xc01d61d81bd30ece0ef2cb6f930af780890d11c8c46789b4bea8584e040127e5",
+  "0xc7fc2b0b010d3c8a73df763bd7678d80f0e49106cd8bc2855a42467cdf8a3cce",
+  "0xc76e2df08fcebf2b58815238d759ba5562758fdf7d2ec06b91b81bde794b0542",
+  "0xaea7bec25501782a0bcc70f173ecdfd609c9f53dea05cd4ed03e64978a106c11",
+  "0xd7e2f18f3e1fc6377ee62a756a91d7081714217df54d3c043a0cd47f5c0c9aea",
+  "0x3706879ccfccd5c6aaa832f7d71bf67b38c6a095f08e1ff31be898e3e52ee985",
+  "0x6f03a82c99d6b576366807340f0eb538e5a44f2f3367021b575542295fa4983d",
+  "0x24138d7968405062608639641f57ab4ab09ee7a5d92afe9204f2c691d5266235",
+  "0x36c2cddb11d71e5323cdba634e7a26d452b059b5c23ac6d08b3974345f217def",
+  "0xa956fa455962ae50eb4d0542252b23acca41e4557b1a6dbe44a9f70211fada56",
+  "0x16af67a10a6d67d9168124ed9ec2ec2ea9d0c21fbc457f94bef376780c1e040a",
+  "0xb12d4b97cd3d2dc679bfff4b2472866770b36656c94db00527a8fa89d20c9058",
+  "0x5ccdaa395acaf221cb7bc1cc912d2598d1d6d11f146cacf9cc39db6a39fd9778",
+  "0xfd6071d724e341a182fb132b27ae117d53e32e8a4166849f53cf212b2231fd46",
+  "0x192f30af949d1f948f044e3c30abf28e404377edd3e66fc1fdbbf54d3e0217f1",
+  "0x5973750a495d57558d1a33f10fefb6bff02e5fcf638058a7250289413e34cb56",
+  "0x3809da18e625cef4f04fedf2aa22f3202a9f880bbf93e09a368504b41c8c5d3f",
+  "0xdcb2d8d9aef417fe8a3e261c82bf18441a3df430e26bd9747333638b0fb8ef1c",
+  "0xd530b41bbfa2e4ec75b0c4636ddcb59218a05e0ceaee50cb5761078469f72dfd",
+  "0xd1b0202266de89be30358c1942c9596fad9d73563664a0829d6c4a7edfabcb28",
+  "0xbbecd64c7512f66dd4ac92aafd28b5a83c18e7bb04e1d058b7abef3a6d378722",
+  "0xcf595bf5de2d303653f8e3963b6ce54a5ffe6d256a44ed2e66bc449f687d26e1",
+  "0x1bbee0189021d6608f2b551ab6556d036e0801ad75684a90cde52573685c016d",
+  "0xd85517ab8ce1614cd4eac800c65e7ad8b4c4a5b99a61dd35e5ccb92ea6b1653e",
+  "0x8b2876aa36f5f8b9423f2a25c29d3a087cdf14f519a7044188c8fffddf8f338c",
+  "0xa885a6d07686e446ee947d27f38c695bad28508c222fc24df9f9354d5eb3b090",
+  "0x157ca83626d0a35fbcdfff500dfe272e4993d2c99923bb722197874631dda05f",
+  "0x5228c52026b192963f0e9a1223e6b936b3cc860b757953e1c02252fcd0b38c3d",
+  "0xd4fdbe942260f2694b37f7f08695be8c17da0850d621318dc4dca870071f4291",
+  "0x0c44717da94aa2a934c7bb69082e40d79018f2ffd9ed9f6f775ae49918b32872",
+  "0x9ea3ad3bbe510f92235ef39e178f8bcb69b46ccf565feae55d8640eacb9f494b",
+  "0x5194fd3d34757c18d9758204d2684212068b22e283e4ad407a598dad28aba866",
+  "0xbe177ec1a39d88642eaaf6d3e1ce0a97ef449cfb9b1edaad8cdf644050f59d26",
+  "0xf05ed2867721f0a7abd99e0aae4a704c8e4dad02eb88645d47c3a339640d9580",
+  "0x777caad76a3c494caeb93411267ed65bc9e37d835209c4e57609a6c0e36bc4c4",
+  "0x19db42a45c179608647de142acbdf2cc0cfde5bd39833578d20a3d58c38e360a",
+  "0x6ed05d339c317c20b1f7f774658adeb4762f9e9f706e3fca06b74ddc0ce25aa4",
+  "0x8438d2f07c9f6b4794fe3c2b3c1e31e88acf1dcd190550ce15afe86a2302ebf1",
+  "0x6e30dd6ef675c580a91df2662692d5370eafa5faa35fde17b2eea12ff595a3f1",
+  "0xeb8c1ddc3e28087157ac08008ac36d40b5eb4d4976327bea58e3bf02165033b2",
+  "0x13a16024b574f92af18796c311381b556fd5d74bd3d8f868377349f197d1ebb6",
+  "0x24d503202971c7999aa3134e93a8c65efb38278c6652f7110bbf90d60a4af3c2",
+  "0x4497df06d6ef3861ebc65556d8ef5de19633ccc8dc98f0ed484a7f5562d40f54",
+  "0x59937563aea43773ac483eccac76ab9c2a4131d73447d943bf011463c330fb2f",
+  "0xea0c6a4c60f97f08bbf9776b68ae321bb9ba04e567b2c31a0f7409396a1c15f3",
+  "0xbb4c14b5c4a019e8ad9b867b2b3f9d71bc4fee8a149e1defe0332af144bd434c",
+  "0xd03450a076f70aa53d3204aae46e61cf0595a60ac4bd140f613d383bec3b2135",
+  "0x20ce132b5c61dd3bcef219f048f13d1ff97903dab558acb118e8e11c561a118b",
+  "0xd73e3ae38a35cc8adf89a134ae38195b1554caab16bba577f43e11da4b862523",
+  "0x314d04722d5a86029af1fc036cb9aadcf30aa8ecce93187e79889f4ef58103d3",
+  "0x07113821c97f942aa1e49b8e84ede0b7ca786679c7a9295ee30de4bfccb66823",
+  "0x1d8262e0c4a3064afb033837552e397d3de16baef16e506085a3bc4247e6eed7",
+  "0x93e2ecafede80e97487e032d2edf3749f3b745609821691d7e624ba72062cd05",
+  "0x36b247740b66a226db58267f35984fba4ec26a15d6a61a01ac8a6eb9797867d2",
+  "0xed1f199ef12603e82cbe62c489a0559ef3ce25970aa7d64d5886c61fe1a38c29",
+  "0xbdd9a2b3df785d1a798eff63d3b8adee77b9a4ce2699c4dafdae03fde4759825",
+  "0xc9d92f43ff6a467dec090223684682f8045298c60c89c2c6b03894d6661bc494",
+  "0xcae40289c5f975f8995914e41aa7848d69320341040eac18e06987358cb9d252",
+  "0x8511c55193fa4250c34d68e7440f7fda00bd5bbcf5e0a6d92b100f8e00f4acd7",
+  "0xdca0ec64325409ed6ec2f4efafdff77dc218806e9b65293abaa40cca5e470ffe",
+  "0x7387c3d8c691dbe88b60788afcfce1d2563d9af292e911e5c67f9a8299663069",
+  "0x66bf6e52462d17bc1fa349e54f9ca0809c2b6f68687a56749f5bb1b4ec2ea27c",
+  "0x2b8679a3b9196fd1f76ad1ef585dccf559f68e42ba86f6833f814fe5360d7228",
+  "0x8aedab212524f952962cc8782f4e87a4ca3c5fb92b27cc1d45bf782b49d6e36e",
+  "0xc30d60f94495771c98adfadb02e6e33a45fd06b721ff531ea82ae95080205645",
+  "0x5b852475abb845988918897af7316c1004f61c0eaf54e26595f23eaf209bf130",
+  "0x074ee2a9028840b3aa8962a2eec5560f5b0a5dbfe10e67c9685057d419371d9e",
+  "0xe6ead9e44dd2600e60d0680fd7b377972a59631c66e7052209ceae2a1c7d9a39",
+  "0xa962c3822ceff3d1f951f191f5c94ca93e125395a3ebdb6ab3b36b8c265bbe4c",
+  "0x12f7ee56175c53deb1b9aec813391630712d80c6387a88b42d821b2a5bdafa25",
+  "0x228dfc19dbf5335b1fcede0c40a0c47ac2c6c7f8e4605156f2f3ab55d69ccb20",
+  "0x36a246fcd081e482e505556f0c4522e89ee6b43502447388b429ab8df573aeb4",
+  "0xc5716e311a90e541946e69577cd7044364b60b9aaeb6507fe1a593e2acccbd4b",
+  "0x9aa9ed5b06e839235e9baff93d6613fed7746a1205312f58430b625a82bdea34",
+  "0x8d7403c60db0f3ff766fbea949128680a0a840f0a9b7f6133f5dbf1a911527a9",
+  "0x2ee4537d2dc1ae33d738b2adc552a7009aacbcc1f90295f662e79fd9b3c9b8a1",
+  "0xb523464d2f2fb674913b6476c9fbce67ac4ff8a29006bd3c0511e0f5b8d921f8",
+  "0xb2a9d7148f15d3f5c589d9980f57fa78b56acfeb99d3e523f295a81e9ec26abc",
+  "0x5ee721ec21d60ecf209d6bba8af9739ca2291ab47e5da17e62c868549cca8366",
+  "0xea73cf3a7988da735ec563d94c5d2c9176d677dbf9c6691f20ec09fee8a75b27",
+  "0xcd5d18a99f9ef433426ff6eccb31a18e4e24a09b1bf1af032616f1f35177781a",
+  "0x1036fc3018b5d80cf4adace4d26b44eb9432a570401581a5416e95586e726d2b",
+  "0x44a8c31106541c5d4d79cd416eb2d183479df12ae1907fb3c4ad9593f868b059",
+  "0x5d527d3cc13770000d8925e36f8c163254457d3f256e5faee82bb033d7a7963d",
+  "0xe1c664a1072e79181da8b2988939d36be5257eb01ff320f41f64dbd3387a3969",
+  "0x723b174d5a7a2a1b240b0f681da375cbf03a0934530f9948041c202215fa96ea",
+  "0xa252245719a5b507b098002fe8bdd4278716c8238a995ea06d1a274c115124d5",
+  "0x8a4fd195f63e73cd0cd5815f384ef4e066567b244aa0dc715829ae35a8c7f803",
+  "0x713eb975a955d7a383a151315eb3e2d1db159fc308c713294cb9883ba1ca1622",
+  "0x277a3a95f432a8a5c38add3accd2f71d15bbaa96fc5da590a087a8e3d4b454ad",
+  "0x2306246ade4c57e4b96a69fd2260051d2c50b7c5e7fb0c5f1a84e8873d3c35ce",
+  "0x34b2cfdd5983761a912484269580370415087761a385d4c7f4878ab41b31d742",
+  "0xc8ebf9310aa239589057768354850af9dfc645bc84de76b2839acd0392913b0e",
+  "0x806c93379db865d77755849c6a0ee7d8ef73bc717e47f8c17973cc18d771007a",
+  "0xdaf6d095cd8fb8d7a4f395af1db9e12750a394d036d05df40b53524be2579e7a",
+  "0x931aaa76cb932a8d2d9ee857c3aa3116fe5e6a8b5fdc6b38ccf852e7b61ac53b",
+  "0xb6b9ae1f5d793fb0cf9dce26d38bc8dba83852f181a19a4ae87f3fcaa655d4fd",
+  "0x580eb113f7c6d2fbc88ad08832edbbeef63b96c5a984e9520b853cdae2ff4563",
+  "0xff6e59bc6a6b5741503eba0f359707d03adb8df24d8c8396656d9d89e311ceb3",
+  "0x95ab51faa5aa93ee388abceff282cc898dfb732400d13afe231e54520484357f",
+  "0xe4294c8b5e185e3426021ebc937e9eaa98cf81ea0b10a1bcf1ab786cd54b1053",
+  "0xa4c93ca4295f7ba2b11400f075d530e1a86ac170756f98f81d43c4b537205c43",
+  "0x075ec4bcc7c22f37a858fdd459d9473b9edebbdab2a4e4567da1b475e9600cd2",
+  "0xccab909010d296def4267aba9c47b6e56df4d3acb36dc069a551a4e605777f4a",
+  "0x0a06b66853d00080aa41397d195d13438f3baef3ed5aa850caf2fc2aa16ab4d3",
+  "0x947068411b3697ff6993411b6b574055dba6d02efc14ec7a174f64d5f61cb927",
+  "0x9f5d954d542e9eb713d44051bbbaac0a01f5fa3d7c9919e2d8e5282d9293dbfa",
+  "0xef067b00703b43bd2dec94774524373ab8aad65a5beca5ecd976925384daf7a5",
+  "0xb4665bffc199d54f02bf2a696b71cdfcdfce9bc98aa009b3197b8d63ed503e7d",
+  "0x7286e3b45898b3c007c5362f3c05b176de8d0c67e4d130dd79ad52f9172be8b9",
+  "0xe40cf86c0c5cff129e7cc381a2aed5f1c36a286597b4eec0a5299a1cb1c1da74",
+  "0x6e63208f02ca9c2e69f8d9d53bb67f42c85c1206f56c93782b1f1a892713255e",
+  "0x554f4b827301e106a50bf9dc8f27aaeb22fa5c45bfd97f599d2c31b2a7dc3795",
+  "0x5fb0ec3c844836a935e7f6959214249aa3f59b2f7ecec3f7c8b05bcd629a515d",
+  "0x32cc69b7934495abcd5e5671bb900e04522e0575ce60167b771e8fc9192d02b2",
+  "0x39df0dedb0b667f09e4a5059b435146559f59f80cbd541f487733387ab1a3031",
+  "0xd6d55f434f2db553a9a0ea1adaa84996520c9a54e474991194bae930460d114b",
+  "0x9e32e71b7745f8b36759217e38541668e476fca46f29989fc2ce3ef21a5ddb3b",
+  "0x562940dff968ce897fde032f805b881279988994a0900b00866ef6b18602e77c",
+  "0x1dc33a48943ccdfeae7241b41f30e4d80a2d580822b06506835ff61c3d888acf",
+  "0x93c6d3f65ecd5245ed8453a851ddcf65d909572eff838531f6527fb4cd8db951",
+  "0x4928e7162ff020fb43519f999797f32d14fbb419d6ca4eaefe803a8280875024",
+  "0x4737a9aa244b33cf668032d79dc4cea08fa189e68dd794393c2fb6cc61c63fc3",
+  "0x790839531346b3f231ce31d53b38f02363861aa9ff1bf05303b72bd5e7a864e2",
+  "0xa8cf1c8e1c77e17d25f11df038ff073c24c5523755d9347affda20ed7f818c62",
+  "0x9842b4790d137fd9f6e9ca3370b5873747fe9564fa4beb0821b8bf6d56621a3b",
+  "0x19bcbb0d395adc9562b74f2073ecbc71fe1350ed83c8c71278b0cb7460d9b580",
+  "0x7706cbea18c55df24a5ef59ef7ac3cce8c83e5505333c0d2aad8e71c21953a5c",
+  "0x392d960c7b9c4276a30dac72e9e7612b2f4e80ebb7fe29fce1cb8ed6509b4461",
+  "0x8cb0445d88bab87858a496dc51dbae1ae5dc6873b010734f57b8549459f35603",
+  "0x178de455120d9d969a7052bd762552e1aa3c8f8ce89f98cd5e0c5f276c86f418",
+  "0xc9d112189406bf082020602634663d37faa47482bfccd747e88a835dd838c624",
+  "0xe06cd4019efa0c77f65f0511dc320f1bf3f565f421f0175b87dd29d1af37b1e5",
+  "0xd21ed93467b4001d03dc142c90d9355a01a7d4f3903d67c19385ee75d0c51977",
+  "0xa2bced405e2b4b003f12ee536f52cb987a52232d14d56539fa0e85e7127ab89b",
+  "0xfc5a808734a41e943f923857bccde144170e0fb774170cac3488840c56246d60",
+  "0x30492476faad577a0224ef2073787349a9116c85fa1e671d2b20206942be3ac4",
+  "0x35360e460665ca88fb2a9f02cd8d0314bc5adfe52153bac5cec986f9b2a55993",
+  "0xdd191e51be1adf2f9b8499e2ee5c42d473385d72c1f03205ec3df51aa5f3a41d",
+  "0x2a04a5bce7624eb6a0673c29aea0d5527f382163225985dc975b48f323b8ed8d",
+  "0x0e221f9c08321005129875bffd4e7c490816b1485c96df84a2f7605551edaa90",
+  "0x5dab85283c1e3f68a7389b62f857e794391bc959d00533851cfc8b4871634dac",
+  "0x53f0edce7faf63f21c5dbdb37c0e0a8d999113efb85094153bbba1d689219a9c",
+  "0xd222d7df6ac2bbdc9860719fa8b424d62593ee6c2206163206629607f80ee79a",
+  "0x6f167505c8eeb3026f57093273a39a7d5776e2f073f2691d70c7882694eece1f",
+  "0xc40591d94f116a7a5c05a65723dbeae5984c855c75226452fb0c306c1251fe09",
+  "0x572a064351d40cf68420928d019e038bd8da0324dd8efb7901c77496c9d8836e",
+  "0x299be73c753632a31d90c16c1fc4b387774364b529869ebb75eb8181840f67c0",
+  "0x65d2cebe9f61485823bbe6ac76d66563daeb02eb2b6e591cd76a763eff345313",
+  "0xbfd7b3a2c827e0e19166aa581501bb5f0e8bf00cfea33c40e2f294a11f5931d4",
+  "0x60f63c4f60fcc403f1e7c13f65f7fe52abc976602ba4083862f41eea6a62d2e9",
+  "0xf26a5eb3f56c6e280715241896ac1cbdb1f5bb40f78f760162b516dd8dcc490d",
+  "0xf8e2c9dccd625ac50f6173ef3012b9e8cc2b3049d05514ea2eeda0d0e7322c5c",
+  "0x38bc126a3605aa95051cbed40884a571674bc234f9e4a95264789c1b53bc67fd",
+  "0x11d3bb941df14139e6bdd4eac1152acf987829a06f4acce87be696af5b20389a",
+  "0xb5299f2a3b272e924364b674b1a8ba9d926deb57d4cc37b846921a487fc78876",
+  "0xbdfcda721fa35834c2ab1fd7ff20985cd427a8a15efaa711c55c547df4e12ff4",
+  "0x46672434d66e6aaf060a089d454008d8887264c19e09244243655ae7a12c1bb8",
+  "0x839ea00a5d723763e0b201a9785719cd406d4894d3355238de3f3821ce2ad762",
+  "0xf3d63c5a0e2a7bba332673c5aa0e84c6ddd15d89c43498f052d0146e7117d603",
+  "0xc7abef50cfdf22def4af48774a8bca3b57b25db6aae013fdfa8e70041d300733",
+  "0x27e65c430cf187f257d1f1fe0a29627da73809d59ff73319101acb7645cd12d2",
+  "0x7a489fca47b9a29860d2285ba72380ebc2286c373a6dc480d08dbb45426dff6c",
+  "0xa9a7b7c5a48d04aedb7e083706f15e9ac8285995851fa814b8e7e9419347aaf1",
+  "0x9dc5ec8caf5246b239b9a883974d4b57af071e7ac8390a0558fed21df41d80ef",
+  "0xd1895bb4b597fc5be0529ab30839e879419f242bd38b11d16a23966fb38a0e24",
+  "0x64d5ceb98f388fcc002189d8e6fa9cc6e6346ed3e12cb257a1ab0ce0eea77a97",
+  "0x661a8045d450b23c1e550237177dff421c2f5835fdda63710527e04885d145f0",
+  "0x709c41927914015ca7de343c0989c460a88cc1a7a282b7c29b88d528f26f64fd",
+  "0x2de102a4eff693e9efc9c43906cb060ecce6b63d870894951f32f50b9c73699d",
+  "0x6febb823f95cecf51bdd3151a879223ad2700461a733a02ba02d431182dfc7bb",
+  "0x84dc3cd5458272ea5e7f5960b5eed4248a8f4eecd40a9003623209e2a354bf01",
+  "0x4b636bee0d79e7f8377e41a012be21f2a361c7a4d8f7f414232ca9b92840b75e",
+  "0x396f4abc006d6a65548c29b429c9d3fb4aa526527f86224fa051cae07120f672",
+  "0x21357dce1283659da71e4013291f4f465b38c468ca9027131ebf4b2a4ad0f3a3",
+  "0x61cf8c9987ef208495897ff725453bd77bc47bdaafb60f7d54d26a3a20152a7e",
+  "0xf3176c241638e92ee4394a44c6ee2635c3d3101bfa4221b183b1ba6d6241ac2b",
+  "0xe68ffce30979fe2e4d9d01d1c311ea0a9523c774d9a75992f20946c645f182d4",
+  "0xf160718e35e07efac2f41b83a58076e804f207930c2b30118e58664c0129c1fc",
+  "0xd4d863f1440f527dc7eb3dc03225932477e13f3fd8016a427d61bf65825cb14d",
+  "0xca4bea6ff4f84223af639757d2f5d4e33563a41acce9b8a6e56d28b83e009176",
+  "0x7dc9eef55499a38a887ff23e8ce5c9e4c6c69ada0956172832e0d4863c0ee1d6",
+  "0xeef91a77c573601c0b1b827a24027136e154d45dde32feef89a63505348057ab",
+  "0x2117fa9b5ca3b5c2a8ad4839de02f5ad7562071656bf99a1a0d2b3e188a8d019",
+  "0x8fd343c60fef7eda64c2d92a59038ca152e5eb0d44704bb6a0619f886011575c",
+  "0x0e45dc88fc00db2fa4069c2b1c7e20513024173c3c0fd14b6da7594bf18eb51b",
+  "0x5cc8d6ca2df1112cb57b29cae06c5866fe9253c72710996a4af460a251e41b75",
+  "0x876ba4a63a80e7a85a4564db78cdfc4363f2df0602b941b7e025a3a7ce15eb42",
+  "0x3a984eccc93b65cc81523e4a98fb5d54192af6c080b391987322669c32c5d272",
+  "0xf266adec337dc9fbc733b01cc90522db314c14b884e7183f67d190049655beac",
+  "0x42017a8860a93790a501064331620e3b86dc956a7374db4e1f059662b275a845",
+  "0x3e3b96a37f537ede6902efd8ce908ecacac8dca7d1598d4a36b559f94cd718da",
+  "0x845b10cae67e1f4332e750d30cdd7817cdf4d5b59e49e90639dca658e02a5b6b",
+  "0x35db1800904b3a8220560d392e4066b51aa913dada24b67f1507932b5b0aecd5",
+  "0xbcf5835c6778b1e4158970a726626ff06d459c784f7464743b9bd8643a8bac29",
+  "0x40894fd4764f21a05e644847a77a733e920adf071f30d788704bf2dfb963c63e",
+  "0x3af3e76845034c29d3f55643886f2a30e27e5ed5ffe85c2d2b8754f4e10a788e",
+  "0x0bd2804a9616b4723e95344cc17076f51b7c907c1270444373948d18c7f59d10",
+  "0xb3773128f57147d649cc3156ca0982f523a6fa7ae56b79d38311ba2494a98288",
+  "0x3fe6c0f5acf7bb9d9033ef2c5843ecf4627a058ca13276d55d54e344665b77e6",
+  "0x136e7bbb65373af24823f20aeaddbed44beb20443cbfa9e44af43e8b3a897f3f",
+  "0xb85ef438c247d1ba5b981ac61885ea37fb86bff458bd9a83868d3cba4ebf57ef",
+  "0xc48f27744a4a480bf6a3ddb7763019a6539df33358d048806cbcf9799054da39",
+  "0x42a18468db6bc62b2dc5e71936904f80d7ce35a2688af5eb24d20488d7e75ae1",
+  "0x3629a4ad62bc34d3e880f798f074695292e54b047e168a7147eca462b7c1b824",
+  "0xbd136722acf86e748a0f4c58ea62bdc6a83796363e386ce135562815398abef1",
+  "0xa94d5e5d7cc298991c75088da58daf84c96842fc790a4060adf84f18f4cd8d24",
+  "0xa299ac3a56aa76308aa3edf28a6cf3ff233b806a768886c1d2608d75cdfc36de",
+  "0x73dfdb2c23be0a4ee4be3d66ec8ed975ef702841d89cef27a2c9a2525c97adfa",
+  "0xb8fd0d6385fce29151f35b2982bf9651210aee1ed609b66bcc3b840d13e9715e",
+  "0x43593eb9e84d3587f8df777e9dcf5d14397e9789761b9ad3fbfd69610e36818d",
+  "0x36b8baf823dc06200a67b9982e519530eab69e7eba31453d8e3362012006f857",
+  "0x80b25f8de10baf14d400c75fced3260a5622c57e0c9a6389b98344bae22ba651",
+  "0x65d9d55d0b88371092c9aecd44342d7bd2fcb1dd6a2ee59eeecb5a16b9d7e5d1"
+];
+const q=new URLSearchParams(location.search);
+$("xname").value=q.get("x")||$("xname").value;
+$("minter").value=q.get("minter")||$("minter").value;
+$("to").value=q.get("to")||$("to").value;
+$("roll").value=q.get("roll")||randomRoll();
+
+function hash(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let x=seed>>>0;return()=>((x^=x<<13,x^=x>>>17,x^=x<<5)>>>0)/4294967296}
+function short(a){return a&&a.length>13?a.slice(0,6)+"..."+a.slice(-5):a||""}
+function traits(seed){
+  const r=seed%1000;
+  if(r<460)return["COMMON CLEAN PURR",["NO OVERLAY","clean","#c3ff00"],0];
+  if(r<650)return["COMMON ORANGE PURR",["ORANGE SIGNAL","normal","#ff8a21"],1];
+  if(r<780)return["MONO PURR",["BLACK AND WHITE","desat","#d7d7d7"],2];
+  if(r<880)return["MATRIX PURR",["MATRIX RAIN","darkMatrix","#c3ff00"],2];
+  if(r<940)return["RARE GLITCH PURR",["INVERTED SIGNAL","invert","#ff38d4"],3];
+  if(r<985)return["LEGENDARY GOLD PURR",["GOLD FOIL","gold","#ffd34d"],4];
+  return["MYTHIC RAINBOW PURR",["RAINBOW FLICKER","flicker","#00e5ff"],5];
+}
+function randomRoll(){
+  const a=new Uint32Array(2);crypto.getRandomValues(a);
+  return "BANKR-MATRIX-PURR-"+a[0].toString(16).toUpperCase()+"-"+a[1].toString(16).toUpperCase();
+}
+function utf8b64(str){
+  let bin="",bytes=new TextEncoder().encode(str);
+  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function utf8hex(str){
+  const bytes=new TextEncoder().encode(str);
+  let hex="0x";
+  for(let i=0;i<bytes.length;i++)hex+=bytes[i].toString(16).padStart(2,"0");
+  return hex;
+}
+function makeBits(seed,power){
+  sparkles.innerHTML="";matrix.innerHTML="";
+  if(power<1)return;
+  let rand=rng(seed+77);
+  for(let i=0;i<35+power*28;i++){
+    let s=document.createElement("i");s.className="spark";
+    s.style.left=rand()*98+"%";s.style.top=rand()*98+"%";
+    s.style.width=s.style.height=1+rand()*3+power*.35+"px";
+    s.style.animationDelay=-rand()*2+"s";s.style.animationDuration=1.1+rand()*2.4+"s";
+    sparkles.appendChild(s);
+  }
+  rand=rng(seed+313);
+  for(let i=0;i<22+power*8;i++){
+    let d=document.createElement("i");d.className="drop";
+    d.style.left=rand()*100+"%";d.style.height=10+rand()*34+"px";
+    d.style.opacity=.18+rand()*.52;d.style.animationDuration=2.2+rand()*4.8+"s";
+    d.style.animationDelay=-rand()*6+"s";matrix.appendChild(d);
+  }
+}
+function pickMatrixTx(seed){
+  return MATRIX_PURR_TXS[seed % MATRIX_PURR_TXS.length];
+}
+function loadSource(tx){
+  art.onerror=()=>{art.onerror=null;art.src="https://ethscriptions.com/ethscriptions/"+tx+"/data"};
+  art.src="https://api.ethscriptions.com/v2/ethscriptions/"+tx+"/data";
+}
+function mintHTML(d){
+return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BANKR MATRIX-PURR</title><style>
+:root{--trait:${d.traitColor}}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#050704;display:grid;place-items:center;font-family:monospace;color:#c3ff00}.card{width:400px;max-width:100vw;aspect-ratio:1;position:relative;overflow:hidden;background:#000;border:1px solid #2f501c;box-shadow:0 0 26px #c3ff0033;image-rendering:pixelated}.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}.baseTint,.foil,.sparkles,.matrix,.rainbow,.scan,.vignette,.innerFrame{position:absolute;inset:0;pointer-events:none}.baseTint{mix-blend-mode:screen;opacity:.45;background:linear-gradient(135deg,hsla(${d.hue},100%,55%,.12),${d.traitColor}33,hsla(${(d.hue+140)%360},100%,55%,.14))}.foil{background:linear-gradient(120deg,transparent 0 18%,rgba(255,255,255,.18) 23%,transparent 31%),linear-gradient(45deg,rgba(255,211,77,.12),rgba(195,255,0,.08),rgba(255,56,212,.12));background-size:220% 220%;mix-blend-mode:screen;opacity:.75;animation:foilMove 5s linear infinite}.sparkles{mix-blend-mode:screen}.spark{position:absolute;background:currentColor;color:#ffd34d;box-shadow:0 0 8px currentColor;animation:twinkle 1.8s ease-in-out infinite}.matrix{opacity:.42;mix-blend-mode:screen}.drop{position:absolute;width:2px;background:linear-gradient(#c3ff00,transparent);animation:fall linear infinite}.rainbow{opacity:0;mix-blend-mode:color-dodge;background:linear-gradient(90deg,#ff004c,#ffea00,#00ff7b,#00e5ff,#8b5cff,#ff38d4);animation:rainbowPulse 1.2s steps(2,end) infinite}.scan{background:repeating-linear-gradient(0deg,rgba(0,0,0,.24) 0 2px,rgba(195,255,0,.045) 2px 4px);opacity:.7}.vignette{box-shadow:inset 0 0 60px #000,inset 0 0 20px #000}.innerFrame{inset:8px;border:3px solid var(--trait);box-shadow:inset 0 0 0 1px #000,0 0 16px var(--trait)}.nameTag{position:absolute;top:14px;left:14px;max-width:285px;padding:6px 8px;background:rgba(3,6,3,.78);border:1px solid var(--trait);color:var(--trait);font-size:11px;font-weight:700;text-shadow:0 0 8px currentColor}.sig{position:absolute;right:14px;bottom:14px;z-index:4;padding:5px 7px;color:#c3ff00;background:rgba(3,6,3,.72);border:1px solid rgba(195,255,0,.65);font:bold 10px monospace;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 6px #c3ff00,0 0 14px #00ffe1;box-shadow:0 0 10px rgba(195,255,0,.22),inset 0 0 8px rgba(0,255,225,.12)}.infoBtn{position:absolute;left:14px;bottom:14px;z-index:5;width:28px;height:28px;border:1px solid #c3ff00;background:rgba(3,6,3,.82);color:#c3ff00;border-radius:50%;font:bold 16px/1 monospace}.infoBox{position:absolute;left:14px;bottom:50px;z-index:4;width:calc(100% - 28px);max-height:178px;overflow:auto;padding:10px;display:none;background:rgba(3,6,3,.91);border:1px solid #c3ff00;color:#bfff8c;font-size:10px;line-height:1.45}.infoBox.open{display:block}.clean .baseTint,.clean .foil,.clean .sparkles,.clean .matrix,.clean .rainbow,.clean .scan{display:none}.clean .vignette{box-shadow:inset 0 0 18px #000}.clean .innerFrame{border:1px solid var(--trait);box-shadow:none}.desat .art{filter:saturate(.04) contrast(1.2) brightness(.86)}.invert .art{filter:invert(1) saturate(1.8) contrast(1.15)}.darkMatrix .art{filter:brightness(.48) contrast(1.35) saturate(.8)}.flicker .art{animation:flicker 1s steps(2,end) infinite}.flicker .rainbow{opacity:.32}.gold .foil{opacity:.95}@keyframes foilMove{from{background-position:0 0}to{background-position:220% 220%}}@keyframes twinkle{0%,100%{transform:scale(.5);opacity:.25}50%{transform:scale(1.8);opacity:1}}@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(450px)}}@keyframes rainbowPulse{0%,100%{filter:hue-rotate(0deg)}50%{filter:hue-rotate(180deg)}}@keyframes flicker{0%{filter:hue-rotate(0deg) saturate(1.8)}50%{filter:hue-rotate(150deg) saturate(2.5)}100%{filter:hue-rotate(300deg) saturate(1.8)}}</style></head><body><div class="card ${d.effectClass}" id="card"><img class="art" id="art"><div class="baseTint"></div><div class="foil"></div><div class="rainbow"></div><div class="matrix" id="matrix"></div><div class="sparkles" id="sparkles"></div><div class="scan"></div><div class="vignette"></div><div class="innerFrame"></div><div class="nameTag">BANKR MATRIX-PURR // ${d.x} // ${short(d.minter)}</div><div class="sig">By META8.ETH</div><button class="infoBtn" id="infoBtn">i</button><div class="infoBox" id="infoBox"><b>DNA RECIPE</b><br>Matrix purr tx: ${short(d.tx)}<br>Minter: ${short(d.minter)}<br>Recipient: ${short(d.to)}<br>Roll: ${d.roll}<br>Seed: ${d.seedHex}<br>Rarity: ${d.rarity}<br>Effect: ${d.effectName}</div></div><script>
+const D=${JSON.stringify(d)};function rng(seed){let x=seed>>>0;return()=>((x^=x<<13,x^=x>>>17,x^=x<<5)>>>0)/4294967296}function bits(){if(D.power<1)return;let s=document.getElementById("sparkles"),m=document.getElementById("matrix"),r=rng(D.seed+77);for(let i=0;i<35+D.power*28;i++){let e=document.createElement("i");e.className="spark";e.style.left=r()*98+"%";e.style.top=r()*98+"%";e.style.width=e.style.height=1+r()*3+D.power*.35+"px";e.style.animationDelay=-r()*2+"s";e.style.animationDuration=1.1+r()*2.4+"s";s.appendChild(e)}r=rng(D.seed+313);for(let i=0;i<22+D.power*8;i++){let e=document.createElement("i");e.className="drop";e.style.left=r()*100+"%";e.style.height=10+r()*34+"px";e.style.opacity=.18+r()*.52;e.style.animationDuration=2.2+r()*4.8+"s";e.style.animationDelay=-r()*6+"s";m.appendChild(e)}}const img=document.getElementById("art");img.onerror=()=>{img.onerror=null;img.src="https://ethscriptions.com/ethscriptions/"+D.tx+"/data"};img.src="https://api.ethscriptions.com/v2/ethscriptions/"+D.tx+"/data";bits();document.getElementById("infoBtn").onclick=()=>document.getElementById("infoBox").classList.toggle("open");
+<\/script></body></html>`;
+}
+function updatePayload(d){
+  const html=mintHTML(d);
+  const dataUri="data:text/html;base64,"+utf8b64(html);
+  const hexData=utf8hex(dataUri);
+  $("hexData").value=hexData;
+  $("dataUri").value=dataUri;
+  $("summary").value=[
+    "BANKR_PURR_LOCKED_DNA",
+    "signature=By META8.ETH",
+    "tx_data_field="+hexData.slice(0,80)+"...",
+    "matrix_pool_count=326",
+    "selected_matrix_tx="+d.tx,
+    "x_username="+d.x,
+    "minter_wallet="+d.minter,
+    "recipient_wallet="+d.to,
+    "roll="+d.roll,
+    "seed_hex="+d.seedHex,
+    "rarity="+d.rarity,
+    "effect="+d.effectName,
+    "data_uri_bytes="+new TextEncoder().encode(dataUri).length,
+    "hex_chars="+hexData.length
+  ].join("\n");
+}
+function render(){
+  const minter=$("minter").value.trim().toLowerCase();
+  const to=($("to").value.trim()||minter).toLowerCase();
+  const x=$("xname").value.trim()||"@minter";
+  const roll=$("roll").value.trim()||"BANKR-MATRIX-PURR-001";
+  const matrixSeed=hash([minter,to,x,roll,"MATRIX_PURR_POOL"].join("|"));
+  const tx=pickMatrixTx(matrixSeed);
+  $("tx").value=tx;
+  const seed=hash([tx,minter,to,x,roll].join("|"));
+  const [rarity,effect,power]=traits(seed);
+  const [effectName,effectClass,traitColor]=effect;
+  const hue=seed%360,seedHex=seed.toString(16).toUpperCase();
+
+  card.className="card "+effectClass;
+  card.style.setProperty("--trait",traitColor);
+  $("baseTint").style.background="linear-gradient(135deg,hsla("+hue+",100%,55%,.12),"+traitColor+"33,hsla("+((hue+140)%360)+",100%,55%,.14))";
+  $("nameTag").textContent="BANKR MATRIX-PURR // "+x+" // "+short(minter);
+  $("infoBox").innerHTML="<b>DNA RECIPE</b><br>Matrix purr tx: "+short(tx)+"<br>Minter: "+short(minter)+"<br>Recipient: "+short(to)+"<br>Roll: "+roll+"<br>Seed: "+seedHex+"<br>Rarity: "+rarity+"<br>Effect: "+effectName;
+
+  makeBits(seed,power);
+  loadSource(tx);
+
+  updatePayload({tx,x,minter,to,roll,seed,seedHex,hue,rarity,effectName,effectClass,traitColor,power});
+  $("status").innerHTML="Ready: Matrix purr tx selected from "+MATRIX_PURR_TXS.length+" hashes.<br>Selected: "+short(tx)+"<br>Trait: "+rarity+" / "+effectName+"<br>Signature baked in: By META8.ETH";
+}
+$("infoBtn").onclick=()=>$("infoBox").classList.toggle("open");
+$("renderBtn").onclick=render;
+$("generateBtn").onclick=()=>{$("roll").value=randomRoll();render()};
+render();
+</script>
+</body>
+</html>
